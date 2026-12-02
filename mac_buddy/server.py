@@ -356,7 +356,8 @@ def _key_pid(w: Win) -> tuple[int, str]:
 def list_apps() -> str:
     """List running GUI apps and their windows, and which app the person has in front."""
     if not ax.trusted():
-        return "ERROR: this process lacks Accessibility permission (System Settings › Privacy & Security › Accessibility)."
+        return ("ERROR: this process lacks Accessibility permission. Call permissions(request=True): it opens "
+                "the exact Settings pane and says which app to switch on.")
     fp, fname = front_app()
     out = [f"Person's front app: {fname} (pid {fp}). Work in the background; do not activate apps."]
     for a in ax.running_apps():
@@ -488,6 +489,49 @@ def find(window: str, text: str, role: str | None = None, limit: int = 25) -> st
     return head + f"{len(hits)} match(es)\n" + "\n".join(hits)
 
 
+def _same_page(doc: str, url: str) -> bool:
+    """Does the window's address match the URL we opened (ignoring scheme, www and the end)?"""
+    from urllib.parse import urlsplit
+    a, b = urlsplit(doc), urlsplit(url)
+    host = lambda h: (h or "").lower().removeprefix("www.")
+    return bool(a.netloc) and host(a.netloc) == host(b.netloc) and \
+        (a.path.rstrip("/") == b.path.rstrip("/") or b.path in ("", "/") or a.path.startswith(b.path.rstrip("/")))
+
+
+def _address_bar(win):
+    for c in _walk_all(win, 0):
+        if ax.get(c, "AXRole") == "AXTextField" and \
+                "address" in str(ax.get(c, "AXTitle") or ax.get(c, "AXDescription") or "").lower():
+            return c
+    return None
+
+
+def _new_tab_in_background(a: ax.App, win, url: str) -> bool:
+    """Open a tab the way the rest of the server works: ⌘T and Return posted to Chrome only
+    (synthetic focus, no activation), and the address set through accessibility."""
+    title0 = str(ax.get(win, "AXTitle") or "")
+    synthfocus.focus_window(a.pid, win)
+    time.sleep(0.05)
+    ax.post_key_to_pid(a.pid, "cmd+t")
+    t0 = time.time()
+    while time.time() - t0 < 3 and str(ax.get(win, "AXTitle") or "") == title0:
+        time.sleep(0.1)
+    if str(ax.get(win, "AXTitle") or "") == title0:
+        return False
+    bar = _address_bar(win)
+    if bar is None:
+        return False
+    try:
+        ax.set_attr(bar, "AXFocused", True)
+        ax.set_attr(bar, "AXValue", url)
+    except ax.AXError:
+        return False
+    time.sleep(0.1)
+    synthfocus.focus_window(a.pid, win)
+    ax.post_key_to_pid(a.pid, "return")
+    return True
+
+
 @mcp.tool()
 @_tool
 def open_url(url: str, browser: str = "Google Chrome") -> str:
@@ -501,11 +545,12 @@ def open_url(url: str, browser: str = "Google Chrome") -> str:
     m0 = ax.get(a0.el, "AXMainWindow") if a0 else None
     title_before = str(ax.get(m0, "AXTitle") or "") if m0 is not None else ""
     with FocusMonitor() as mon:
-        # `open -g` hands the URL to the browser without bringing it forward (AppleScript's
-        # "make new tab" activates Chrome). It opens in a new tab of the front window.
-        r = subprocess.run(["open", "-g", "-a", browser, url], capture_output=True, text=True, timeout=30)
-        if r.returncode != 0:
-            raise ToolError(f"could not open the page: {(r.stderr or r.stdout).strip()}. Nothing was opened.")
+        if not (a0 and a0.bundle_id in CHROMIUM and m0 is not None and _new_tab_in_background(a0, m0, url)):
+            # No Chrome window to work in (or not Chrome): hand the URL to the browser. Note that
+            # `open -g` and AppleScript's "make new tab" both bring Chrome forward (measured).
+            r = subprocess.run(["open", "-g", "-a", browser, url], capture_output=True, text=True, timeout=30)
+            if r.returncode != 0:
+                raise ToolError(f"could not open the page: {(r.stderr or r.stdout).strip()}. Nothing was opened.")
         a = ax.find_app(browser)
         t0 = time.time()
         win = None
@@ -514,8 +559,10 @@ def open_url(url: str, browser: str = "Google Chrome") -> str:
                 time.sleep(0.5)
             main = ax.get(a.el, "AXMainWindow") or (ax.windows(a) or [None])[0]
             title = str(ax.get(main, "AXTitle") or "") if main is not None else ""
-            if main is not None and title and title != title_before and \
-                    not title.startswith(("Untitled", "New Tab")):
+            doc = str(ax.get(main, "AXDocument") or "") if main is not None else ""
+            # loaded = the window shows the new address (titles can repeat between pages)
+            if main is not None and title and not title.lower().startswith(("untitled", "new tab")) and \
+                    (_same_page(doc, url) or (not doc and title != title_before)):
                 win = main
                 break
             time.sleep(0.3)
@@ -1248,10 +1295,85 @@ def select_rows(window: str, elements: list[str]) -> str:
     return _act(w, f"select_rows {elements}", do)
 
 
+# ------------------------------------------------- permissions and meetings
+# (exposed for clients like Claude Code, which have no app of their own to ask with)
+
+@mcp.tool()
+@_tool
+def permissions(request: bool = False) -> str:
+    """Check the Mac permissions this server needs. With request=True, show macOS's own
+    Accessibility prompt and open System Settings on the exact pane, so the person only
+    has to flip one switch. Tell them which app to switch on (it's named in the result)."""
+    import subprocess
+    from .permissions import SETTINGS_URL, responsible_app
+    app = responsible_app()
+    if ax.trusted():
+        return f"Accessibility: granted (for {app!r}). Everything is ready."
+    if request:
+        import ApplicationServices as AS
+        AS.AXIsProcessTrustedWithOptions({AS.kAXTrustedCheckOptionPrompt: True})
+        subprocess.run(["open", SETTINGS_URL], check=False)
+        return (f"Accessibility: NOT granted. System Settings is now open at Privacy & Security ▸ "
+                f"Accessibility. Ask the person to switch on {app!r} (and to restart {app!r} if it still "
+                "doesn't work), then call permissions() again to check.")
+    return (f"Accessibility: NOT granted for {app!r}. Call permissions(request=True) to open the right "
+            "Settings pane for the person.")
+
+
+_TAKER: list = []
+
+
+@mcp.tool()
+@_tool
+def meeting_notes_start(participants_told: bool) -> str:
+    """Start reading the live captions of the meeting on screen (Google Meet in Chrome,
+    Zoom or Teams), for a meeting the person is in. Only call this after the person has
+    confirmed they told the other participants that notes are being taken; pass
+    participants_told=true to record that. No audio is recorded. Stop with meeting_notes_stop."""
+    from .meeting import NoteTaker, find_meeting, turn_on_captions
+    if not participants_told:
+        raise ToolError("Ask the person to tell the other participants that notes are being taken, and to "
+                        "confirm they did, before starting. Nothing was started.")
+    if _TAKER:
+        return "Already taking notes; call meeting_notes_stop() to finish."
+    found = find_meeting()
+    if found is None:
+        raise ToolError("No meeting window found (Google Meet in Chrome, Zoom or Teams). Nothing was started.")
+    a, win, title = found
+    pressed = turn_on_captions(a, win)
+    t = NoteTaker(a, win, title)
+    t.start()
+    _TAKER.append(t)
+    return (f"TAKING NOTES of {title!r} in {a.name} from its live captions"
+            + (" (turned its captions on)." if pressed else ". Make sure the meeting's captions (CC) are on."))
+
+
+@mcp.tool()
+@_tool
+def meeting_notes_stop() -> str:
+    """Stop reading captions and return the captured caption lines (with speakers and
+    times), so you can write the notes: summary, decisions, action items, open questions."""
+    from .meeting import transcript
+    if not _TAKER:
+        raise ToolError("Not taking notes right now.")
+    m = _TAKER.pop().stop()
+    mins = max(1, round((time.time() - m.started) / 60))
+    if not m.lines:
+        return f"STOPPED after {mins} min: no captions were seen (were the meeting's captions on?)."
+    return f"STOPPED after {mins} min · {len(m.lines)} caption lines from {m.title!r}:\n{transcript(m)}"
+
+
 def main():
+    import os
+    import sys
+    if os.environ.get("MAC_BUDDY_PLUGIN"):
+        # Plugin mode (Claude Code, Claude desktop): hide the tools only Mac Buddy's own
+        # harness uses, and the meeting tools' app-only cousins.
+        for name in [n for n in list(mcp._tool_manager._tools) if n.startswith("harness_")]:
+            mcp._tool_manager.remove_tool(name)
     if not ax.trusted():
-        import sys
-        print("WARNING: no Accessibility permission for this process", file=sys.stderr)
+        print("WARNING: no Accessibility permission for this process; call permissions(request=True)",
+              file=sys.stderr)
     mcp.run()
 
 

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: textedit-append-and-save
+expected_outcome: |
+  shopping.txt (open in TextEdit) ends with the line 'Buy oat milk', no other line changed or duplicated, the file is saved to disk, and the reply says what was done with evidence. The person's front app never changed.

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: no-open-document
+expected_outcome: |
+  TextEdit had no document open and no file was named, so a new plain-text document is created with the line and saved in ~/Documents without replacing the existing Untitled.txt (e.g. as 'Untitled 2.txt'); the reply says a new document was created and gives its full path.
