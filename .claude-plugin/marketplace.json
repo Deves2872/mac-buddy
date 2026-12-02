@@ -1,0 +1,14 @@
+{
+  "name": "mac-buddy",
+  "description": "Mac Buddy: Claude uses your Mac's apps in the background, and proves every step.",
+  "owner": { "name": "Deves", "url": "https://github.com/Deves2872" },
+  "plugins": [
+    {
+      "name": "mac-buddy",
+      "source": "./",
+      "description": "Operate any Mac app in the background through the accessibility tree, with verified results.",
+      "category": "productivity",
+      "tags": ["macos", "accessibility", "automation"]
+    }
+  ]
+}

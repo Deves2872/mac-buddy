@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: youtube-play
+expected_outcome: |
+  The stream is opened in Chrome without taking focus while working, the real Lofi Girl live stream (not an ad) is playing, playback is confirmed, and Chrome is brought to the front at the end so the person can watch.

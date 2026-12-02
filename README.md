@@ -4,6 +4,26 @@ A helper for your Mac. Hold **⌘ and double-click** anywhere, and a chat opens 
 
 **Not a developer?** Read the [guide](GUIDE.md).
 
+## Use it inside Claude (plugin)
+
+Mac Buddy is also a **Claude Code plugin**: a skill plus its MCP server. Claude can then use your Mac's apps in the background, and your Claude plan covers the model, so there's no API key to set up.
+
+```
+/plugin install mac-buddy --marketplace Deves2872/mac-buddy
+```
+
+Or, in two steps: `/plugin marketplace add Deves2872/mac-buddy`, then `/plugin install mac-buddy@mac-buddy`. From a shell: `claude plugin install mac-buddy --marketplace Deves2872/mac-buddy`.
+
+**Requirements:**
+
+- **macOS 13 or later.**
+- **[uv](https://docs.astral.sh/uv/)**, used to start the server. Install it with `curl -LsSf https://astral.sh/uv/install.sh | sh`.
+- **Accessibility permission** for the app Claude runs in. The first time it's needed, Claude calls `permissions(request=True)`, which opens the exact Settings pane.
+
+Then ask Claude things like "add 'Buy oat milk' to my shopping list in TextEdit and save it" or "play the Lofi Girl stream on YouTube". The skill (`skills/mac-buddy/SKILL.md`) teaches Claude to read the result of every action, to say "done" only with proof (the changed text, the save on disk, playback confirmed), and never to take your keyboard, pointer or front app.
+
+**Tests:** the skill ships with test cases in `skills/mac-buddy/evals/`. You can re-run them with `claude plugin eval skills/mac-buddy --allow-tools Skill`. Measured on this Mac, the skill passed 12 of 12 checks, against 8 of 12 for the bare server.
+
 ## How it's built
 
 - **`mac_buddy/app/`**: the menu bar app.
