@@ -10,7 +10,7 @@ import AppKit
 import objc
 from Foundation import NSMakeRect, NSObject
 
-from ..display import summarize
+from mac_buddy.agent.display import summarize
 
 W, H = 460, 470
 PAD = 14
@@ -188,7 +188,7 @@ class BuddyPanel(NSObject):
         if ax_point is None:
             p = Quartz.CGEventGetLocation(Quartz.CGEventCreate(None))
             ax_point = (p.x, p.y)
-        from .overlay import ax_to_cocoa
+        from mac_buddy.app.overlay import ax_to_cocoa
         cx, cy = ax_to_cocoa(*ax_point)
         screen = next((s for s in AppKit.NSScreen.screens()
                        if AppKit.NSPointInRect((cx, cy), s.frame())), AppKit.NSScreen.mainScreen())

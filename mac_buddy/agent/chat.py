@@ -19,8 +19,8 @@ import anthropic
 from mcp import ClientSession
 from mcp.client.stdio import stdio_client
 
-from .display import new_log_path
-from .harness import (C, FINISH_TOOL, MODEL, SYSTEM, Printer, RunResult, _server_params,
+from mac_buddy.agent.display import new_log_path
+from mac_buddy.agent.harness import (C, FINISH_TOOL, MODEL, SYSTEM, Printer, RunResult, _server_params,
                       load_dotenv, model_tools, run_turns)
 
 CHAT_SYSTEM = SYSTEM + """
@@ -170,7 +170,7 @@ def main(argv: list[str] | None = None):
     ap.add_argument("-v", "--verbose", action="store_true", help="print every result in full")
     ap.add_argument("--no-fallbacks", action="store_true")
     a = ap.parse_args(argv)
-    from . import permissions
+    from mac_buddy.core import permissions
     if not permissions.request(interactive=sys.stdin.isatty()):
         sys.exit(2)
     if not os.environ.get("ANTHROPIC_API_KEY") and not os.environ.get("ANTHROPIC_AUTH_TOKEN"):

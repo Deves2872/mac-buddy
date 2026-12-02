@@ -1,6 +1,6 @@
 [project]
 name = "mac-buddy"
-version = "0.1.0"
+version = "0.4.0"
 description = "macOS computer-use agent over the accessibility tree (MCP server + harness + benchmark)"
 requires-python = ">=3.12"
 dependencies = [
@@ -14,12 +14,12 @@ dependencies = [
 ]
 
 [project.scripts]
-mac-buddy = "mac_buddy.harness:main"
+mac-buddy = "mac_buddy.agent.harness:main"
 mac-buddy-server = "mac_buddy.server:main"
 mac-buddy-bench = "mac_buddy.bench.run:main"
-mac-buddy-setup = "mac_buddy.permissions:main"
-mac-buddy-chat = "mac_buddy.chat:main"
-mac-buddy-log = "mac_buddy.display:replay_main"
+mac-buddy-setup = "mac_buddy.core.permissions:main"
+mac-buddy-chat = "mac_buddy.agent.chat:main"
+mac-buddy-log = "mac_buddy.agent.display:replay_main"
 mac-buddy-app = "mac_buddy.app.main:main"
 
 [build-system]

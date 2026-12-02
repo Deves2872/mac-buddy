@@ -14,7 +14,7 @@ import time
 from dataclasses import dataclass, field
 
 import anthropic
-from .display import C, Printer, new_log_path
+from mac_buddy.agent.display import C, Printer, new_log_path
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
@@ -72,7 +72,7 @@ class RunResult:
 def load_dotenv():
     """Read KEY=VALUE lines from the project's .env (if any) into os.environ."""
     from pathlib import Path
-    p = Path(__file__).resolve().parents[1] / ".env"
+    p = Path(__file__).resolve().parents[2] / ".env"
     if p.exists():
         for line in p.read_text().splitlines():
             if "=" in line and not line.strip().startswith("#"):
@@ -88,7 +88,7 @@ def _server_params() -> StdioServerParameters:
 def model_tools(listed) -> list:
     """The server's tools as offered to the model (harness-only tools left out), plus the
     tools that run here on the buddy's side (run_command)."""
-    from . import terminal
+    from mac_buddy.agent import terminal
     tools = [{"name": t.name, "description": t.description or "", "input_schema": t.inputSchema}
              for t in listed.tools if not t.name.startswith("harness_")]
     return tools + [terminal.TOOL]
@@ -97,7 +97,7 @@ def model_tools(listed) -> list:
 async def call_tool(session, name: str, args: dict) -> tuple[str, bool]:
     """Run a tool: local ones here, the rest through the MCP server. (text, is_error)"""
     if name == "run_command":
-        from . import terminal
+        from mac_buddy.agent import terminal
         text = await terminal.run_command(args.get("command", ""), args.get("why", ""))
         return text, text.startswith("ERROR")
     out = await session.call_tool(name, args)
@@ -245,17 +245,17 @@ def main():
     ap.add_argument("--no-cache", action="store_true", help="don't reuse or save plans")
     a = ap.parse_args()
     if a.task is None:
-        from . import chat
+        from mac_buddy.agent import chat
         chat.main([f"--model={a.model}", f"--effort={a.effort}", f"--timeout={a.timeout}"]
                   + ([f"--log={a.log}"] if a.log else []) + (["--no-fallbacks"] if a.no_fallbacks else [])
                   + (["-v"] if a.verbose else []))
         return
     # Check before any model call: without it every tool fails and tokens are wasted.
-    from . import permissions
+    from mac_buddy.core import permissions
     if not permissions.request(interactive=sys.stdin.isatty()):
         sys.exit(2)
     if not a.no_plan:
-        from .planner import run_planned
+        from mac_buddy.agent.planner import run_planned
         r, _ = asyncio.run(run_planned(a.task, model=a.model, effort=a.effort, timeout_s=a.timeout,
                                        log_path=a.log or new_log_path("task"), fallbacks=not a.no_fallbacks,
                                        verbose=a.verbose, use_cache=not a.no_cache))

@@ -31,7 +31,7 @@ from typing import Awaitable, Callable
 
 import anthropic
 
-from .harness import FINISH_TOOL, SYSTEM, RunResult, call_tool, model_tools, run_turns
+from mac_buddy.agent.harness import FINISH_TOOL, SYSTEM, RunResult, call_tool, model_tools, run_turns
 
 CACHE_PATH = os.path.expanduser("~/Library/Application Support/mac-buddy/plans.json")
 
@@ -543,8 +543,8 @@ async def run_planned(task: str, *, model: str, effort: str = "medium", timeout_
     import asyncio
     from mcp import ClientSession
     from mcp.client.stdio import stdio_client
-    from .display import C, Printer
-    from .harness import _server_params
+    from mac_buddy.agent.display import C, Printer
+    from mac_buddy.agent.harness import _server_params
     pr = Printer(quiet, log_path, verbose=verbose)
     out: dict = {}
 

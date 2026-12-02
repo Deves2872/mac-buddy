@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import re
 
-from .. import server as S
-from . import env
+from mac_buddy import server as S
+from mac_buddy.bench import env
 
 
 def check(name, cond, out):
@@ -46,7 +46,7 @@ def main():
     S.select_menu(w2, ["File", "Save…"])
     o = S.observe("TextEdit", w2)
     cancel = re.search(r'\[(e\d+)\] Button "Cancel"', o).group(1)
-    from .. import ax as AX
+    from mac_buddy.core import ax as AX
     win = S.ST.windows[w2].el
     for el in env._desc(win):
         if AX.get(el, "AXRole") == "AXButton" and AX.get(el, "AXTitle") == "Cancel":

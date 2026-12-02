@@ -61,7 +61,7 @@ Before any action, the server re-reads the window and compares a signature of ev
 - **Target id not in the current tree, or its element destroyed** → `ELEMENT GONE`.
 - Animating progress indicators are excluded from the signature so they can't cause false staleness.
 
-`bench/safety.py` exercises each case on real TextEdit windows.
+`mac_buddy/bench/safety.py` exercises each case on real TextEdit windows.
 
 Added after the first benchmark run (see RESULTS.md, t4#3):
 

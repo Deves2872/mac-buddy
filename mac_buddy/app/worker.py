@@ -14,9 +14,9 @@ from mcp import ClientSession
 from mcp.client.stdio import stdio_client
 from PyObjCTools import AppHelper
 
-from ..display import Printer, new_log_path
-from ..harness import MODEL, _server_params
-from ..planner import plan_and_run
+from mac_buddy.agent.display import Printer, new_log_path
+from mac_buddy.agent.harness import MODEL, _server_params
+from mac_buddy.agent.planner import plan_and_run
 
 
 class UISink(Printer):
@@ -126,11 +126,11 @@ class Worker:
 
         async def on_permission(kind: str) -> bool:
             fut = self.loop.create_future()
-            from . import perms
+            from mac_buddy.app import perms
             AppHelper.callAfter(perms.ask, kind, lambda ok: self.loop.call_soon_threadsafe(fut.set_result, ok))
             return await fut
 
-        from .. import terminal
+        from mac_buddy.agent import terminal
 
         async def confirm_command(command: str, why: str, risky: list) -> bool:
             fut = self.loop.create_future()

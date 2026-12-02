@@ -19,9 +19,9 @@ import objc
 from Foundation import NSMakeRect, NSObject
 from PyObjCTools import AppHelper
 
-from . import keychain, perms
-from .overlay import Overlay
-from .panel import BuddyPanel
+from mac_buddy.app import keychain, perms
+from mac_buddy.app.overlay import Overlay
+from mac_buddy.app.panel import BuddyPanel
 
 PREFS = AppKit.NSUserDefaults.standardUserDefaults()
 
@@ -29,7 +29,7 @@ PREFS = AppKit.NSUserDefaults.standardUserDefaults()
 class AppDelegate(NSObject):
     # ------------------------------------------------------------- startup
     def applicationDidFinishLaunching_(self, note):
-        from ..harness import load_dotenv
+        from mac_buddy.agent.harness import load_dotenv
         load_dotenv()
         keychain.load_into_env()
         self.worker = None
@@ -120,7 +120,7 @@ class AppDelegate(NSObject):
     @objc.python_method
     def _start_worker(self):
         if self.worker is None and keychain.get_key():
-            from .worker import Worker
+            from mac_buddy.app.worker import Worker
             self.worker = Worker(self)
 
     # ------------------------------------------------------------- actions
@@ -181,7 +181,7 @@ class AppDelegate(NSObject):
         perms.ask("accessibility", done)
 
     def forgetPlans_(self, sender):
-        from ..planner import CACHE_PATH
+        from mac_buddy.agent.planner import CACHE_PATH
         try:
             os.remove(CACHE_PATH)
         except OSError:
@@ -191,7 +191,7 @@ class AppDelegate(NSObject):
         self.start_meeting_notes()
 
     def openNotes_(self, sender):
-        from ..meeting import NOTES_DIR
+        from mac_buddy.agent.meeting import NOTES_DIR
         os.makedirs(NOTES_DIR, exist_ok=True)
         subprocess.run(["open", NOTES_DIR])
 
@@ -208,7 +208,7 @@ class AppDelegate(NSObject):
 
     @objc.python_method
     def start_meeting_notes(self):
-        from ..meeting import NoteTaker, find_meeting, turn_on_captions
+        from mac_buddy.agent.meeting import NoteTaker, find_meeting, turn_on_captions
         if getattr(self, "taker", None) is not None:
             self.panel._append("\nI'm already taking notes. Click Stop on the badge to finish.\n")
             return
@@ -285,7 +285,7 @@ class AppDelegate(NSObject):
         self.panel.set_busy(True, "Writing notes…")
         self._start_worker()
         import asyncio
-        from ..meeting import write_notes
+        from mac_buddy.agent.meeting import write_notes
 
         async def go():
             self.worker.ready.wait(30)
@@ -309,7 +309,7 @@ class AppDelegate(NSObject):
         self.panel.set_busy(False, "Notes saved")
 
     def openLogs_(self, sender):
-        from ..display import LOG_DIR
+        from mac_buddy.agent.display import LOG_DIR
         os.makedirs(LOG_DIR, exist_ok=True)
         subprocess.run(["open", LOG_DIR])
 
@@ -394,7 +394,7 @@ class AppDelegate(NSObject):
             perms.ask("microphone", then)
             return False
         if self.voice is None:
-            from .voice import Voice
+            from mac_buddy.app.voice import Voice
             self.voice = Voice()
         err = self.voice.start()
         if err:

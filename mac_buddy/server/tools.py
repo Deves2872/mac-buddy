@@ -8,9 +8,9 @@ from dataclasses import dataclass, field
 
 from mcp.server.fastmcp import FastMCP
 
-from . import ax, snapshot as S, synthfocus
-from .focus import FocusMonitor, attribute, front_app, person_input_age
-from .notes import APP_NOTES
+from mac_buddy.core import ax, snapshot as S, synthfocus
+from mac_buddy.core.focus import FocusMonitor, attribute, front_app, person_input_age
+from mac_buddy.server.notes import APP_NOTES
 
 mcp = FastMCP("mac-buddy", log_level="WARNING")
 
@@ -1323,7 +1323,7 @@ def permissions(request: bool = False) -> str:
     Accessibility prompt and open System Settings on the exact pane, so the person only
     has to flip one switch. Tell them which app to switch on (it's named in the result)."""
     import subprocess
-    from .permissions import SETTINGS_URL, responsible_app
+    from mac_buddy.core.permissions import SETTINGS_URL, responsible_app
     app = responsible_app()
     if ax.trusted():
         return f"Accessibility: granted (for {app!r}). Everything is ready."
@@ -1348,7 +1348,7 @@ def meeting_notes_start(participants_told: bool) -> str:
     Zoom or Teams), for a meeting the person is in. Only call this after the person has
     confirmed they told the other participants that notes are being taken; pass
     participants_told=true to record that. No audio is recorded. Stop with meeting_notes_stop."""
-    from .meeting import NoteTaker, find_meeting, turn_on_captions
+    from mac_buddy.agent.meeting import NoteTaker, find_meeting, turn_on_captions
     if not participants_told:
         raise ToolError("Ask the person to tell the other participants that notes are being taken, and to "
                         "confirm they did, before starting. Nothing was started.")
@@ -1371,7 +1371,7 @@ def meeting_notes_start(participants_told: bool) -> str:
 def meeting_notes_stop() -> str:
     """Stop reading captions and return the captured caption lines (with speakers and
     times), so you can write the notes: summary, decisions, action items, open questions."""
-    from .meeting import transcript
+    from mac_buddy.agent.meeting import transcript
     if not _TAKER:
         raise ToolError("Not taking notes right now.")
     m = _TAKER.pop().stop()

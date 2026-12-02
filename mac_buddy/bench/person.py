@@ -13,8 +13,8 @@ import time
 
 import Quartz
 
-from .. import ax
-from ..focus import front_app
+from mac_buddy.core import ax
+from mac_buddy.core.focus import front_app
 
 _src = Quartz.CGEventSourceCreate(Quartz.kCGEventSourceStateHIDSystemState)
 

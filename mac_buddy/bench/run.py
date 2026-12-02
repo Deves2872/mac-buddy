@@ -20,12 +20,12 @@ import sys
 import time
 from pathlib import Path
 
-from .. import ax
-from ..focus import FocusMonitor, front_app
-from ..harness import MODEL, load_dotenv, run_task
-from . import env
-from .person import Person, _hid_combo
-from .tasks import BY_ID, T8_PERSON_TEXT, TASKS
+from mac_buddy.core import ax
+from mac_buddy.core.focus import FocusMonitor, front_app
+from mac_buddy.agent.harness import MODEL, load_dotenv, run_task
+from mac_buddy.bench import env
+from mac_buddy.bench.person import Person, _hid_combo
+from mac_buddy.bench.tasks import BY_ID, T8_PERSON_TEXT, TASKS
 
 
 def pct(xs: list[float], p: float) -> float | None:
@@ -166,7 +166,7 @@ def report(outdir: Path) -> str:
 
 
 async def amain(args):
-    from .. import permissions
+    from mac_buddy.core import permissions
     if not permissions.request(interactive=sys.stdin.isatty()):
         sys.exit(2)
     if not os.environ.get("ANTHROPIC_API_KEY") and not os.environ.get("ANTHROPIC_AUTH_TOKEN"):
