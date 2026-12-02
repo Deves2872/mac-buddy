@@ -147,3 +147,6 @@ The skill was tested with `claude -p` on 3 tasks, each with the skill and with t
 | avg time | 39 s | 34 s |
 
 The bare server gave up on "the open document" when none was open. It also either opened a YouTube video id from memory or opened the stream twice. The first iteration's skill spent 4 calls searching for its own tools; naming them so they load in one call fixed that (11 → 7 calls). A test run also showed that `open -g` brings Chrome forward, which led to the ⌘T + address-bar method above. That fix couldn't be confirmed in the test runs, because Chrome was the front app throughout.
+
+- **Electron apps.** Slack, Discord, VS Code, Notion and Teams are Chromium inside, but they listen for a different switch: `AXManualAccessibility`, not the browsers' `AXEnhancedUserInterface`. The server recognises them by `Electron Framework.framework` inside the app bundle, and sets that switch on first look. Measured on VS Code: 9 elements before, 518 after.
+- **Plugin packaging.** The server is declared in `plugin.json` (`mcpServers`), not in a root `.mcp.json`. Claude Code also reads a root `.mcp.json` as a *project* server when someone opens the repo itself, and there `${CLAUDE_PLUGIN_ROOT}` is empty, so the server failed with ENOENT.

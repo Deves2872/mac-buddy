@@ -1,9 +1,0 @@
-{
-  "mcpServers": {
-    "mac": {
-      "command": "${CLAUDE_PLUGIN_ROOT}/scripts/run-server.sh",
-      "args": [],
-      "env": { "MAC_BUDDY_PLUGIN": "1" }
-    }
-  }
-}

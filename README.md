@@ -20,6 +20,8 @@ Or, in two steps: `/plugin marketplace add Deves2872/mac-buddy`, then `/plugin i
 - **[uv](https://docs.astral.sh/uv/)**, used to start the server. Install it with `curl -LsSf https://astral.sh/uv/install.sh | sh`.
 - **Accessibility permission** for the app Claude runs in. The first time it's needed, Claude calls `permissions(request=True)`, which opens the exact Settings pane.
 
+**What it can do:** a good rule of thumb is that if VoiceOver can use an app, Mac Buddy can too. That covers Apple's apps, most Mac apps, web pages in Chrome and Safari, and Electron apps such as Slack and VS Code, which are switched on automatically. It can't use anything drawn on a canvas (games, the Figma or Photoshop canvas, remote desktops), and it never drags, draws or uses your mouse. On purpose, it never types passwords, buys anything, picks accounts for you or approves macOS permission prompts.
+
 Then ask Claude things like "add 'Buy oat milk' to my shopping list in TextEdit and save it" or "play the Lofi Girl stream on YouTube". The skill (`skills/mac-buddy/SKILL.md`) teaches Claude to read the result of every action, to say "done" only with proof (the changed text, the save on disk, playback confirmed), and never to take your keyboard, pointer or front app.
 
 **Tests:** the skill ships with test cases in `skills/mac-buddy/evals/`. You can re-run them with `claude plugin eval skills/mac-buddy --allow-tools Skill`. Measured on this Mac, the skill passed 12 of 12 checks, against 8 of 12 for the bare server.
