@@ -447,14 +447,32 @@ BROWSERS = CHROMIUM | {"com.apple.Safari"}
 _web_ax_on: set[int] = set()
 
 
+def _is_electron(app: ax.App) -> bool:
+    """Electron apps (Slack, Discord, VS Code, Notion, Teams…) carry Electron's framework."""
+    import os
+    from AppKit import NSRunningApplication
+    ra = NSRunningApplication.runningApplicationWithProcessIdentifier_(app.pid)
+    url = ra.bundleURL() if ra is not None else None
+    return bool(url) and os.path.exists(os.path.join(url.path(), "Contents/Frameworks/Electron Framework.framework"))
+
+
 def _enable_web_ax(app: ax.App) -> bool:
-    """Chromium builds its web-page accessibility tree only when something asks
-    (screen readers set AXEnhancedUserInterface). Returns True the first time."""
-    if app.bundle_id not in CHROMIUM or app.pid in _web_ax_on:
+    """Chromium-based apps build their accessibility tree only when something asks.
+    Browsers listen for AXEnhancedUserInterface (what screen readers set); Electron apps
+    for AXManualAccessibility (measured: VS Code goes from 9 elements to 518). Returns
+    True the first time, so the caller can give the app a moment to build it."""
+    if app.pid in _web_ax_on:
+        return False
+    if app.bundle_id in CHROMIUM:
+        attr = "AXEnhancedUserInterface"
+    elif _is_electron(app):
+        attr = "AXManualAccessibility"
+    else:
+        _web_ax_on.add(app.pid)  # nothing to switch on; don't check again
         return False
     _web_ax_on.add(app.pid)
     try:
-        ax.set_attr(app.el, "AXEnhancedUserInterface", True)
+        ax.set_attr(app.el, attr, True)
     except ax.AXError:
         pass  # Chrome reports "not implemented" but builds the tree anyway
     return True
