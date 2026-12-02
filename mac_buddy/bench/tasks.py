@@ -9,8 +9,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
-from . import env
-from .env import ROOT, sha, tree_state
+from mac_buddy.bench import env
+from mac_buddy.bench.env import ROOT, sha, tree_state
 
 
 @dataclass

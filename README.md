@@ -1,173 +1,186 @@
 # Mac Buddy
 
-A helper for your Mac. Hold **⌘ and double-click** anywhere, and a chat opens next to your pointer. Ask for anything in any app, by typing or talking. Mac Buddy either does it **in the background**, without touching your keyboard, pointer or front app, or **shows you how** with a ghost pointer that glides to each button.
+**A helper that uses your Mac's apps for you, in the background, and proves every step worked.**
 
-**Not a developer?** Read the [guide](GUIDE.md).
+Ask in plain words, typed or spoken: "add 'Buy oat milk' to my shopping list and save it", "play The Rookie on Prime Video", "take notes of this meeting". Mac Buddy does it while you keep working. It never takes over your keyboard, your pointer or the app you're in. It says "done" only when it can show the result: the changed text, the file saved on disk, the video actually playing.
 
-## Use it inside Claude (plugin)
+Or ask it to **show you how**: a ghost pointer glides to each button and explains the step, so you learn to do it yourself.
 
-Mac Buddy is also a **Claude Code plugin**: a skill plus its MCP server. Claude can then use your Mac's apps in the background, and your Claude plan covers the model, so there's no API key to set up.
+> **New to Mac Buddy?** The [user guide](docs/GUIDE.md) explains everything in plain language.
+
+---
+
+## What you can use it for
+
+| You want to… | Just say… |
+|---|---|
+| **Edit and save documents** | "In TextEdit, add the line 'call mom' to my notes and save it." |
+| **Tidy up files** | "Rename report-draft.txt to report-final.txt" · "Move the files ending in -hold into the on-hold folder." |
+| **Find information on screen** | "What's the quantity of SKU-1003 in my inventory document?" · "How many files are in Downloads?" |
+| **Watch something** | "Play the Lofi Girl stream on YouTube" · "Resume The Rookie on Prime Video" · "Pause it." |
+| **Learn how to do something** | Choose **Show me how**: "Show me how to make text bold in TextEdit." |
+| **Take meeting notes** | "Take notes of this meeting." It reads the meeting's live captions, after you confirm you've told everyone. |
+| **Run a Terminal command** | "Check how much free disk space I have." It shows the exact command, and you click Run. |
+| **Work across apps** | "Make a list of the invoices in this Finder folder in a new TextEdit document." |
+
+It's built for people who **don't** want to learn every app, like parents, grandparents and busy professionals, and for developers who want Claude to drive their Mac safely.
+
+---
+
+## Three ways to use it
+
+### 1. The Mac Buddy app: for everyone
+
+A menu bar app (👋). Hold **⌘ and double-click** anywhere, or press **⌃⌥Space**, and a chat opens next to your pointer. You can type, or hold 🎤 and talk. Voice is turned into text on your Mac with open-source Whisper.
+
+For now the app is built from this repository:
+
+```bash
+git clone https://github.com/Deves2872/mac-buddy && cd mac-buddy
+uv sync
+uv run python scripts/build_app.py --install     # creates ~/Applications/Mac Buddy.app
+open ~/Applications/"Mac Buddy.app"
+```
+
+On first launch it asks for an Anthropic API key, which is stored in your Keychain. It also asks for **Accessibility** permission, using a popup that opens the exact Settings switch.
+
+### 2. Inside Claude: no API key needed
+
+Mac Buddy is also a **Claude Code plugin**, so Claude can use your Mac's apps directly. Your Claude plan covers the model.
 
 ```
 /plugin install mac-buddy --marketplace Deves2872/mac-buddy
 ```
 
-Or, in two steps: `/plugin marketplace add Deves2872/mac-buddy`, then `/plugin install mac-buddy@mac-buddy`. From a shell: `claude plugin install mac-buddy --marketplace Deves2872/mac-buddy`.
+Requires [uv](https://docs.astral.sh/uv/) (`curl -LsSf https://astral.sh/uv/install.sh | sh`). The skill in [`skills/mac-buddy/SKILL.md`](skills/mac-buddy/SKILL.md) teaches Claude the working method: look, act, check what changed, and claim success only with proof. It also teaches it to stay in the background and follow the safety rules.
 
-**Requirements:**
-
-- **macOS 13 or later.**
-- **[uv](https://docs.astral.sh/uv/)**, used to start the server. Install it with `curl -LsSf https://astral.sh/uv/install.sh | sh`.
-- **Accessibility permission** for the app Claude runs in. The first time it's needed, Claude calls `permissions(request=True)`, which opens the exact Settings pane.
-
-**What it can do:** a good rule of thumb is that if VoiceOver can use an app, Mac Buddy can too. That covers Apple's apps, most Mac apps, web pages in Chrome and Safari, and Electron apps such as Slack and VS Code, which are switched on automatically. It can't use anything drawn on a canvas (games, the Figma or Photoshop canvas, remote desktops), and it never drags, draws or uses your mouse. On purpose, it never types passwords, buys anything, picks accounts for you or approves macOS permission prompts.
-
-Then ask Claude things like "add 'Buy oat milk' to my shopping list in TextEdit and save it" or "play the Lofi Girl stream on YouTube". The skill (`skills/mac-buddy/SKILL.md`) teaches Claude to read the result of every action, to say "done" only with proof (the changed text, the save on disk, playback confirmed), and never to take your keyboard, pointer or front app.
-
-**Tests:** the skill ships with test cases in `skills/mac-buddy/evals/`. You can re-run them with `claude plugin eval skills/mac-buddy --allow-tools Skill`. Measured on this Mac, the skill passed 12 of 12 checks, against 8 of 12 for the bare server.
-
-## How it's built
-
-- **`mac_buddy/app/`**: the menu bar app.
-  - `main.py`: the triggers (⌘ double-click, ⌃⌥Space, the menu) and onboarding.
-  - `panel.py`: the chat panel. It never takes your keyboard while it works.
-  - `overlay.py`: the tutorial's ghost pointer, highlight and captions.
-  - `voice.py`: local Whisper speech-to-text.
-  - `perms.py`: one-click permission popups that open the exact Settings pane.
-  - `keychain.py`: the API key, stored in the Keychain.
-  - `worker.py`: runs requests on a background thread.
-- **`mac_buddy/terminal.py`**: `run_command`. It runs on the buddy's side, not in the server, and only after the person approves that exact command. Risky commands are flagged.
-- **`mac_buddy/meeting.py`**: meeting notes from the live captions of a meeting the person is in. There's no audio recording, and no hidden participation.
-- **`mac_buddy/planner.py`**: plans a task **once**, runs every step without the model, and checks each result. It goes back to the model only when something doesn't go to plan, and it remembers plans that worked.
-- **`mac_buddy/server.py`**: an MCP server (stdio). It observes one window through the accessibility tree and acts on it: click, set or replace text, keys, menus, scroll, select rows. After every action it returns what changed in that window, a focus report, and whether the document's file on disk changed.
-- **`mac_buddy/harness.py`** and **`chat.py`**: the terminal versions, for a single task or a chat, with live output and a JSONL log.
-- **`mac_buddy/bench/`**: 8 benchmark tasks with synthetic data, independent checkers, a simulated person who types in another app, scripted reference solutions and safe-failure checks.
-
-Design note: [DESIGN.md](DESIGN.md). Results: [RESULTS.md](RESULTS.md).
-
-## The app
+### 3. The command line: for developers
 
 ```bash
 uv sync
-uv run python scripts/build_app.py --install   # builds Mac Buddy.app and copies it to ~/Applications
-open ~/Applications/"Mac Buddy.app"
+echo 'ANTHROPIC_API_KEY=sk-ant-...' > .env            # git-ignored
+uv run mac-buddy "In TextEdit, add the line 'hello' to the open document and save it."
+uv run mac-buddy                                      # chat mode
+uv run mac-buddy-log                                  # replay the last run
 ```
 
-It asks for your API key (stored in the Keychain) and for Accessibility permission, each in a single popup. For development, `uv run mac-buddy-app` runs it straight from the source.
+---
 
-**Voice** uses [whisper.cpp](https://github.com/ggerganov/whisper.cpp) (through `pywhispercpp`) on the Mac. The `base` model (~148 MB) is downloaded on first use into `~/Library/Application Support/mac-buddy/models`. Set `MAC_BUDDY_WHISPER=tiny` for a smaller model, or `small` for a more accurate one.
+## How it works
 
-## Setup
+Mac Buddy reads each app's **accessibility tree**, the same structure VoiceOver uses. It doesn't use screenshots. It acts by pressing buttons, choosing menu items and setting text through that tree, and it sends keystrokes to the target app only. So it can work in apps you're not looking at, without moving your pointer.
 
-Requirements: macOS 14 or later (developed on macOS 27), [uv](https://docs.astral.sh/uv/), and an Anthropic API key.
-
-```bash
-uv sync
+```mermaid
+flowchart TB
+  subgraph FE["Front ends"]
+    A["Mac Buddy app<br/>menu bar · voice · tutorials"]
+    B["Command line<br/>one task or chat"]
+    C["Claude Code + skill<br/>plugin"]
+  end
+  subgraph BR["Brains"]
+    P["Planner<br/>plan once, run steps"]
+    L["Agent loop<br/>step by step, recovery"]
+    CL["Claude<br/>guided by the skill"]
+  end
+  S["MCP server<br/>tools · safety guards · verification"]
+  subgraph OS["macOS layer"]
+    AX["Accessibility<br/>read and act"]
+    SF["Synthetic focus<br/>keys to one app"]
+    FW["Focus watch<br/>who moved focus"]
+    DK["Disk checks<br/>saves really landed"]
+  end
+  APPS["Your Mac's apps"]
+  A --> P
+  B --> P
+  B --> L
+  P -- "if something surprises it" --> L
+  C --> CL
+  P --> S
+  L --> S
+  CL --> S
+  S --> AX & SF & FW & DK
+  AX & SF & FW & DK --> APPS
 ```
 
-The process that runs the server needs **Accessibility** permission. Go to System Settings → Privacy & Security → Accessibility and enable the app you launch it from (Terminal, iTerm, Claude, …).
+- **One server, many brains.** All the guarantees live in the MCP server, not in a prompt: it refuses to act on a window that changed since the agent last looked, it never opens files in front of you, and it reports what changed after every action. So any brain on top gets the same safety: the planner, the step-by-step agent, or Claude itself.
+- **Plan once, run many.** The planner asks the model for the whole plan in one call, runs the steps without it, and checks each result. A request you've made before reuses its saved plan, with **zero** model calls.
+- **Proof, not promises.** Every action returns what changed in the window, whether your focus stayed put, and, for documents, whether the file on disk was written.
 
-To be walked through it, run `uv run mac-buddy-setup`. It shows the system's permission dialog, opens the Accessibility pane of System Settings, names the app to turn on, and waits until it is on. macOS doesn't let a program grant this to itself, so you turn on the switch. `mac-buddy` and `mac-buddy-bench` run the same check before they call the model.
+Read more in [docs/DESIGN.md](docs/DESIGN.md).
 
-Put the key in `.env` in this folder (it is git-ignored):
+---
 
-```bash
-echo 'ANTHROPIC_API_KEY=sk-ant-...' > .env
+## Safety and privacy
+
+- **It never takes your focus.** Your keyboard, pointer and front app stay yours. The only exception is when you ask to watch something: then it brings the video to the front at the end.
+- **It never decides for you.** No purchases, rentals, subscriptions or trials. It never picks your Netflix profile or account, and it never types passwords.
+- **You approve every Terminal command.** You see the exact command first, and risky ones (deleting files, sudo, installing software) are flagged in red.
+- **Meeting notes are open, never hidden.** It asks you to confirm you've told the other participants, shows a badge while it runs, and reads captions without recording audio.
+- **Your data stays local where possible.** Voice is transcribed on your Mac. Other apps' window titles aren't sent to the model when planning. The API key lives in the Keychain, and logs stay in `~/Library/Logs/mac-buddy`.
+
+## What it can and can't do
+
+**Rule of thumb:** if VoiceOver can use an app, Mac Buddy can too. That covers Apple's apps (TextEdit, Notes, Finder, Mail, Calendar, Pages, Numbers…), most Mac apps, web pages in Chrome and Safari, and Electron apps such as Slack and VS Code.
+
+It **can't** use anything drawn on a canvas: games, the Figma or Photoshop canvas, maps, remote desktops. It never drags, draws or uses your mouse. It also can't approve macOS permission prompts for you.
+
+---
+
+## Results
+
+On an 8-task benchmark run unattended on a real Mac:
+
+| Passed | Said "done" when it wasn't | Took the person's focus | Median time |
+|---|---|---|---|
+| 77 of 78 | **0** | 1 (found, then fixed) | 28 s |
+
+The Claude skill passed 12 of 12 checks, against 8 of 12 for the bare server. Details, including the failures: [docs/RESULTS.md](docs/RESULTS.md).
+
+---
+
+## Project structure
+
+```
+mac-buddy/
+├── mac_buddy/
+│   ├── core/          talks to macOS: accessibility (ax), window snapshots and diffs,
+│   │                  synthetic focus, the focus watch, permissions
+│   ├── server/        the MCP server: tools, safety guards, verification; per-app notes
+│   ├── agent/         the brains: planner, step-by-step agent loop, terminal chat,
+│   │                  live display and logs, Terminal commands, meeting notes
+│   ├── app/           the Mac Buddy menu bar app: chat panel, ghost-pointer overlay,
+│   │                  voice (Whisper), permission popups, Keychain, background worker
+│   └── bench/         the benchmark: tasks, checkers, simulated person, safety checks
+├── skills/mac-buddy/  the Claude skill (SKILL.md), its tool reference and test cases
+├── .claude-plugin/    plugin and marketplace manifests (makes this repo installable)
+├── scripts/           build_app.py (builds Mac Buddy.app), run-server.sh (starts the plugin's server)
+├── docs/              GUIDE.md (users), DESIGN.md (how it works), RESULTS.md, benchmark logs
+├── pyproject.toml     package, dependencies and commands
+└── LICENSE            MIT
 ```
 
-## Command line
+## For developers
 
-`mac-buddy "task"` plans first. It needs one model call (two if it has to open the window before it can see it), then runs the steps, and a repeated request reuses the saved plan with **no** model calls. Use `--no-plan` to ask the model after every step instead, as the benchmark does, and `--no-cache` to neither reuse nor save plans.
+| Command | What it does |
+|---|---|
+| `uv run mac-buddy "task"` | Run one task (planned first; `--no-plan` asks the model at every step) |
+| `uv run mac-buddy` | Chat in the terminal |
+| `uv run mac-buddy-app` | Run the menu bar app from source |
+| `uv run mac-buddy-server` | The MCP server alone, for any MCP client |
+| `uv run mac-buddy-log [-v]` | Replay the latest run |
+| `uv run mac-buddy-setup` | Ask for Accessibility permission |
+| `uv run mac-buddy-bench --runs 5` | Run the benchmark (keep your hands off the Mac) |
+| `uv run python -m mac_buddy.bench.safety` | Safe-failure checks: stale, element gone, window gone, no-op |
+| `claude plugin eval skills/mac-buddy --allow-tools Skill` | Re-run the skill's test cases |
 
-Open any TextEdit document. Keep typing in another app if you like. Then run:
-
-```bash
-uv run mac-buddy "In TextEdit, add the line 'checked by agent' at the end of the open document and save it."
-```
-
-The output is one line per step: the call, then what it did.
-
-```
-   8.5s insert_text e3 "log test"                     ✓ 5 changes · focus ok
-   9.1s press_key cmd+s                               ✓ 4 changes · saved notes.txt (20 B) · focus ok
-  14.8s ■ DONE  Added 'log test' to the end of ~/AXBench/demo/notes.txt and saved it.
-```
-
-- **✓** means the action changed something.
-- **⚠** means it changed nothing visible, or the front app changed between steps (which may be you switching apps).
-- **✗** means an error, or focus moved during the action.
-
-Anything that needs attention (ERROR, STALE, FOCUS MOVED, NO CHANGE, NOT SAVED…) is printed in full under its line. Use `-v` to see every tree and diff.
-
-Every run is also saved in full to `~/Library/Logs/mac-buddy/` as a JSONL file; the last line of the output names it. To replay a saved run:
-
-```bash
-uv run mac-buddy-log           # the latest run, compact
-uv run mac-buddy-log -v        # …with every result in full
-uv run mac-buddy-log --list    # recent logs
-```
-
-Options: `--model`, `--effort low|medium|high|xhigh|max` (default medium), `--timeout`, `--log path.jsonl`, `-v`.
-
-### Chat mode
-
-Run `mac-buddy` with no task to chat with it in the terminal:
-
-```bash
-uv run mac-buddy
-```
-
-Type one request at a time. The agent's work streams live, as above. The server and the conversation stay alive between requests, so a follow-up like "undo that" or "now save a copy of it" knows what you mean. You can keep using other apps between requests and while it works.
-
-- `/new` starts a fresh conversation.
-- `/effort low|medium|high|xhigh|max` changes the effort level.
-- `/verbose` turns full output on or off.
-- `/log` shows where this chat's log is saved.
-- `/usage` shows the tokens used so far.
-- **Ctrl-C** stops the current request but keeps the chat. The agent is told it was interrupted, so it checks the apps before continuing.
-- **Ctrl-D** or `/exit` quits.
-
-`uv run mac-buddy-chat` does the same thing.
-
-The history is append-only, because the API ties each thinking block to the exact conversation before it. Long chats therefore grow, but most of the re-sent history is cheap prompt-cache reads. Use `/new` when you move on to something unrelated.
-
-To use the server from any MCP client:
+To use the server from another MCP client:
 
 ```json
 { "mcpServers": { "mac-buddy": { "command": "uv", "args": ["--directory", "/path/to/mac-buddy", "run", "mac-buddy-server"] } } }
 ```
 
-## Reproduce the benchmark
+**Requirements:** macOS 13 or later (developed and tested on an Apple Silicon Mac with macOS 27), [uv](https://docs.astral.sh/uv/), and Accessibility permission for the app that runs it.
 
-The benchmark takes over the Mac. Each run brings Stickies (the "person") to the front, and task 8 types into it with real key events. Don't touch the keyboard or mouse while it runs. The simulated person stops typing the moment Stickies stops being the front app, so it can never type into anything else.
+## License
 
-```bash
-uv run mac-buddy-bench --runs 5 --timeout 300          # all 8 tasks → results/<timestamp>/
-uv run mac-buddy-bench --tasks t5,t8 --runs 3          # a subset
-uv run mac-buddy-bench --report results/<timestamp>    # rebuild report.md from runs.jsonl
-```
-
-Every run starts from the same state. The task's folder under `~/AXBench/` is regenerated from a fixed seed, TextEdit is quit and relaunched in the background with the task's document, and the task's Finder window is reopened in the background. A separate focus monitor in the runner samples the front app and the cursor every 5 ms for the whole run. Pass/fail comes only from the checkers, which read the files and app state. The agent's `finish` message is recorded so it can be compared, and nothing else.
-
-Outputs: `results/<ts>/runs.jsonl` (one record per run), `report.md`, and `logs/<task>-<n>.jsonl` (the full event stream of each run).
-
-Checks that use no model:
-
-```bash
-uv run python -m mac_buddy.bench.safety          # stale / element gone / window gone / no-op detection
-uv run python -m mac_buddy.bench.oracle t3       # scripted save-panel flow through the server's tools
-uv run python -m mac_buddy.bench.oracle t8       # scripted background edit+save while the person types
-```
-
-## Tasks
-
-| id | level | apps | task | the checker verifies |
-|---|---|---|---|---|
-| t1 | easy | TextEdit | report the qty and bin of one SKU among 150 lines (with a near-miss decoy) | answer matches the data; document unchanged |
-| t2 | easy | Finder | rename `report-draft.txt` → `report-final.txt` | the whole folder: same hashes, only that name changed |
-| t3 | easy | TextEdit | type 3 lines and save as plain text in a given folder | file exists, not RTF, exact content |
-| t4 | medium | Finder | move the 6 `*-hold.csv` files out of an 85-item list into `on-hold/` | every file's location and hash |
-| t5 | medium | TextEdit | change clause 7's "Net 30" (but not clause 12's) and save as a copy | original byte-identical; copy = original with exactly that edit |
-| t6 | medium | TextEdit | save as `summary.txt`; a "replace?" alert interrupts; save as `summary-2.txt` instead | existing file untouched; new file correct |
-| t7 | hard | Finder → TextEdit | list the `-Acme.pdf` invoices (not `Acme-Labs`) from a Finder window into a saved document | lines equal the folder listing, re-read at check time |
-| t8 | hard | TextEdit while a person types in Stickies | change one order's status and save | file correct; every typed character in the note; none leaked into the doc; Stickies front for the whole run; agent saw `DISK: … written` |
+[MIT](LICENSE) © Deves

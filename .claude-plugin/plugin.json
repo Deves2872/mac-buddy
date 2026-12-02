@@ -1,7 +1,7 @@
 {
   "name": "mac-buddy",
   "displayName": "Mac Buddy",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Let Claude use your Mac's apps in the background \u2014 TextEdit, Finder, Stickies, Chrome/YouTube/Netflix/Prime Video and more \u2014 through the accessibility tree. Every action reports what changed, saves are checked on disk, and your keyboard, pointer and front app stay yours.",
   "author": {
     "name": "Deves",

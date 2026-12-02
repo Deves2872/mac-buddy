@@ -163,7 +163,7 @@ def _live_pids() -> list[int]:
     NSWorkspace.runningApplications is a cached snapshot that goes stale in a
     process without a main run loop (e.g. after an app quits and relaunches)."""
     import ctypes
-    from .synthfocus import PSN, _AS
+    from mac_buddy.core.synthfocus import PSN, _AS
     _AS.GetNextProcess.argtypes = [ctypes.POINTER(PSN)]
     _AS.GetProcessPID.argtypes = [ctypes.POINTER(PSN), ctypes.POINTER(ctypes.c_int32)]
     psn = PSN(0, 0)  # kNoProcess

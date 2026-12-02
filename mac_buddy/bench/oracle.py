@@ -10,12 +10,12 @@ import re
 import sys
 import time
 
-from .. import server as S
-from ..focus import FocusMonitor
-from ..harness import RunResult
-from . import env
-from .person import Person
-from .tasks import BY_ID, T3_TEXT, T8_PERSON_TEXT
+from mac_buddy import server as S
+from mac_buddy.core.focus import FocusMonitor
+from mac_buddy.agent.harness import RunResult
+from mac_buddy.bench import env
+from mac_buddy.bench.person import Person
+from mac_buddy.bench.tasks import BY_ID, T3_TEXT, T8_PERSON_TEXT
 
 
 def _id(text: str, pattern: str) -> str:

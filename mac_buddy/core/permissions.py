@@ -6,7 +6,7 @@ dialog and (2) open the right pane of System Settings. The person flips the
 switch. The permission belongs to the app that launched us (Terminal, iTerm,
 VS Code, ...), not to python, so that is the app we name.
 
-Run `mac-buddy-setup` (or `python -m mac_buddy.permissions`) to go through it.
+Run `mac-buddy-setup` (or `python -m mac_buddy.core.permissions`) to go through it.
 """
 from __future__ import annotations
 

@@ -105,4 +105,4 @@ The first time you ask for something, Mac Buddy plans all the steps at once. If 
 
 ---
 
-*For developers: setup, the command-line tools and the design are in [README.md](README.md) and [DESIGN.md](DESIGN.md).*
+*For developers: setup, the command-line tools and the design are in [README.md](../README.md) and [DESIGN.md](DESIGN.md).*

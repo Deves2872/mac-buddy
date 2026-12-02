@@ -8,7 +8,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from .. import ax, synthfocus
+from mac_buddy.core import ax, synthfocus
 
 ROOT = Path.home() / "AXBench"
 

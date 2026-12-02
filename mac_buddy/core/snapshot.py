@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 
 import Quartz
 
-from . import ax
+from mac_buddy.core import ax
 
 ATTRS = ["AXRole", "AXSubrole", "AXTitle", "AXDescription", "AXValue",
          "AXIdentifier", "AXEnabled", "AXFocused", "AXSelected", "AXChildren",

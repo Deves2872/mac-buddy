@@ -15,10 +15,10 @@ The benchmark was run twice:
 
 Raw data (`runs.jsonl`, `report.md`, `console.log`, and a full event log per run):
 
-- Run A: `results/20261124-034813/`
-- Run B, t1–t6: `results/20261124-041242/`
-- Run B, t7: `results/20261124-043514/`
-- Run B, t8: `results/20261124-044330/`
+- Run A: `benchmark-results/20261124-034813/`
+- Run B, t1–t6: `benchmark-results/20261124-041242/`
+- Run B, t7: `benchmark-results/20261124-043514/`
+- Run B, t8: `benchmark-results/20261124-044330/`
 
 ## Run A: first version (n = 38)
 
@@ -70,7 +70,7 @@ Two more runs (t1#1, t6#2) never started: the runner couldn't bring Stickies to 
 
 ### Invalid runs: a person used the Mac during the first t8 attempt
 
-The first run-B attempt at t8 (`results/20261124-043514/`) **failed 3 of 4** by the benchmark's own rules. The person lost focus, so those runs also count as "said done but wasn't".
+The first run-B attempt at t8 (`benchmark-results/20261124-043514/`) **failed 3 of 4** by the benchmark's own rules. The person lost focus, so those runs also count as "said done but wasn't".
 
 The evidence says a human did this, not the agent:
 

@@ -15,8 +15,8 @@ import threading
 import time
 from dataclasses import dataclass, field
 
-from . import ax
-from . import snapshot as S
+from mac_buddy.core import ax
+from mac_buddy.core import snapshot as S
 
 NOTES_DIR = os.path.expanduser("~/Documents/Mac Buddy Notes")
 
@@ -78,7 +78,7 @@ def turn_on_captions(app: ax.App, win) -> bool:
         lab = (n.title or n.desc or "")
         if n.role == "AXButton" and any(lab.lower().startswith(l.lower()) for l in labels) \
                 and "off" not in lab.lower():
-            from . import synthfocus
+            from mac_buddy.core import synthfocus
             synthfocus.focus_window(app.pid, win)
             try:
                 ax.perform(n.ref, "AXPress")

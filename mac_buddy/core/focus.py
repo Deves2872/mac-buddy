@@ -21,7 +21,7 @@ import ctypes
 
 from AppKit import NSRunningApplication
 
-from .synthfocus import PSN, _AS
+from mac_buddy.core.synthfocus import PSN, _AS
 
 _AS.GetFrontProcess.argtypes = [ctypes.POINTER(PSN)]
 _AS.GetFrontProcess.restype = ctypes.c_int32
@@ -189,7 +189,7 @@ class FocusMonitor:
         self.t0 = time.time()
         self.fronts = [front_window_owner()]
         self.changes = []
-        from .ax import _live_pids
+        from mac_buddy.core.ax import _live_pids
         self.known_pids = set(_live_pids())
         self.m0 = self.m1 = mouse()
         self._thread = threading.Thread(target=self._run, daemon=True)

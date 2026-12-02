@@ -50,7 +50,7 @@ def _avcapture():
 def modal(alert) -> int:
     """Show an alert (our app must be active for that), then hand focus straight back to
     the app the person was using."""
-    from ..focus import front_app
+    from mac_buddy.core.focus import front_app
     prev_pid = front_app()[0]
     AppKit.NSApp.activateIgnoringOtherApps_(True)
     r = alert.runModal()
@@ -72,7 +72,7 @@ def granted(kind: str) -> bool:
 
 def app_name() -> str:
     """What the person will see in the Settings list: the .app we run in, or the terminal."""
-    from ..permissions import responsible_app
+    from mac_buddy.core.permissions import responsible_app
     return responsible_app()
 
 
